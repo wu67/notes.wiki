@@ -57,7 +57,7 @@
 ###### 状态码和状况的不一致
 不少返回的状态码响应码都是错误的，但是用户可能觉察不到这点；例如WEB应用程序内部发生错误，状态码依然返回200 ok，这种情况也经常遇到
 
-详细状态码可参考[http://tool.oschina.net/commons?type=5](http://tool.oschina.net/commons?type=5)
+详细状态码可参考[https://www.runoob.com/http/http-status-codes.html)
 200 请求已成功，请求所希望的响应头或数据体将随此响应返回。
 301 永久重定向
 302 临时重定向
