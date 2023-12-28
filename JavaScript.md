@@ -128,11 +128,111 @@ var b = -1 / 0;  // -Infinity
 - 一个页面中的**事件处理程序**不应过多，建立在事件冒泡机制之上的**事件委托技术**能有效控制其数量
 - 建议在浏览器卸载页面**前移除**所有事件处理程序
 
+#### 防抖 节流
+防抖: 连续的事件触发，只执行一次回调, 反复触发则重新计时
+节流: 连续的事件触发, 但间隔一段时间只执行一次
+
+#### AJAX
+在不重新加载整个网页的情况下, 向服务器发异步请求，获得数据后通过操作DOM更新页面
+
+## 上拉加载 下拉刷新
+iscroll、better-scroll、pulltorefresh.js
+
+## 事件模型
+* 原始事件模型（DOM0级）
+* 标准事件模型（DOM2级）
+* IE事件模型（基本不用
+
+#### 原始事件模型
+* 绑定速度快
+    *  DOM0级事件具有很好的跨浏览器优势，会以最快的速度绑定，但由于绑定速度太快，可能页面还未完全加载出来，以至于事件可能无法正常运行
+* 只支持冒泡，不支持捕获
+* 同一个类型的事件只能绑定一次, 后覆盖前
+```js
+btn.onclick = func
+btn.onclick = null // 删除事件绑定
+```
+
+#### 标准事件模型
+`addEventListener(type, listener, useCapture)`
+
+一次事件共有三个过程:
+* 事件捕获阶段：事件从document一直向下传播到目标元素, 依次检查经过的节点是否绑定了事件监听函数，如果有则执行
+* 事件处理阶段：事件到达目标元素, 触发目标元素的监听函数
+* 事件冒泡阶段：事件从目标元素冒泡到document, 依次检查经过的节点是否绑定了事件监听函数，如果有则执行
+
+优点: 
+- 允许为一个事件添加多个监听器
+- 可以选择捕获或者冒泡监听, 相比于 onXYZ 属性绑定来说更精细
+- 它对任何事件都有效，而不仅仅是 HTML 或 SVG 元素
+
+注意: 不要用匿名函数作为事件响应函数, 会导致无法解除监听
+
+## JS 浮点数精度
+JS中采用IEEE754标准, Number类型为64位的双精度浮点数:
+* 符号位S：第 1 位是正负数符号位（sign），0代表正数，1代表负数
+* 指数位E：中间的 11 位存储指数（exponent），2^11 -1 = 2047, 所以[0, 1022]表示负数, [1024, 2047]表示正数, 1023为中位数
+* 尾数位M：最后的 52 位是尾数（mantissa），超出的部分自动进一舍零 **IEEE754规定，在计算机内部保存有效数字时，默认第一位总是1，所以舍去，只保留后面的部分**. 比如保存1.01，只存01，等读取的时候再把第一位1加上去, 所以52位有效数字实际可以存储53位
+
+**另,有限的存储空间用来存储可能是无限小数的数,理论上是不可能保证完全精确的,而且无限小数我也不会算,例如0.1**
+**公式**: `value = (-1)^S * 2^(E - 1023) * (1 + M)`
+如: 4.5, 转二进制为100.1, 符号位0, 指数位E1025, 尾数位M001
+3.5, 转二进制 11.1, 符号位0, 指数位E 1024, 尾数位11
+
+
+JS存储浮点数需要先把十进制数转换为二进制的科学记数法的形式，因为存储时有位数限制（64位），并且某些十进制的浮点数在转换为二进制数时会出现无限循环，会造成二进制的舍入操作(0舍1入)，当再转换为十进制时就造成了计算误差
+
+**JS的最大安全整数是(2^53)-1,最小是 -((2^53) - 1)**
+
+常见的问题场景: 浮点数运算, 超大数值的运算/表示
+处理方法:
+* 三方库 Math.js BigDecimal.js等等 (一步到位. 但是将数字转为字符串重新实现计算逻辑, 性能较纯数字运算要差)
+* 小数转换为整数再运算, 而后再转回小数 (明确运算场景才适合使用)
+* toPrecision() 以指定的精度返回该数值对象的字符串表示
+* 与Number.EPSILON进行对比(判断相等时使用)
+
+## 函数式编程
+- 代码简洁, 有利于单元测试, 没有副作用
+- 性能比声明式编程稍差
+
+无状态, 或者少状态, 返回新值, 它应该是一种思想, 在合适的场景用于更好的组织代码, 而不是无脑推崇, 数组的非变异方法就是比较好的例子, 例如forEach, map, reduce.
+
+
 ## 继承与对象
 - 构造函数模式用于自定义实例属性
 - 原型模式用于定义方法和共享的属性
 而组合两者使用的**组合继承**，避免了原型链和借用构造函数的缺陷，并融合了他们的优点，是最常用的继承模式。
-如 寄生组合式继承；
+如 寄生组合式继承, 通过借用构造函数来继承属性，通过原型链的混成形式来继承方法
+```js
+function clonePrototype(Super,Suber){
+   var prototype = Object.create(Super.prototype);
+   prototype.constructor = Suber;
+   Suber.prototype = prototype;
+}
+
+function Super(name){
+  this.name = name
+  this.like = ['sing','dance','rap','basketball']
+}
+Super.prototype.sayName=function(){
+   console.log(this.name)
+}
+
+function Suber(name,age){
+   Super.call(this,name)      //  继承属性
+   this.age=age
+}
+clonePrototype(Super,Suber);
+Suber.prototype.sayAge=function(){
+  console.log(this.age)
+}
+
+var sub1 = new Suber('sss',45);
+console.log(sub1.name);
+sub1.sayName();
+sub1.sayAge();
+
+```
 
 ## 错误（error）
 ### 致命与非致命错误
@@ -158,6 +258,12 @@ typeof检测**基本类型**，而 instanceof检测**引用类型**(对象)
 如AJAX，所有请求的**参数**应该用encodeURIComponent()进行编码后再追加到URL末尾
 
 ## 对象
+### new 关键字
+1. 创建一个空的简单 JavaScript 对象（即 {}）；
+2. 为步骤 1 新创建的对象添加属性`__proto__`，将该属性链接至构造函数的原型对象；
+3. 将步骤 1 新创建的对象作为 this 的上下文；
+4. 如果该函数没有返回对象，则返回 this。
+
 ### 复制一个对象 Duplicating Objects
 
 - 对于一个JSON安全（可以被序列化为JSON字符串并且可以根据该字符串解析出一个结构和值完全一样）的对象来说，可以：
@@ -257,12 +363,34 @@ for (let n of randoms) {
 }
 ```
 
-## Map
+## ES6 数组
+* Array.from() 将两类对象转为真正的数组：类数组对象(如nodeList)和可遍历（iterable）的对象（包括 ES6 新增的数据结构 Set 和 Map）
+* Array.of()用于将一组值，转换为数组
+```js
+let a = Array.from('hello') // ['h', 'e', 'l', 'l', 'o']
+```
+* fill 填充 new Array(3).fill(7)
+* keys()，values(),entries() 分别为遍历键名、遍历键的值，遍历对键值对
+* flat() 扁平化, 非变异. [1, 2, [3, 4]].flat()
+
+## ES6 对象
+* Object.is() 严格判断两个值是否相等，与严格比较运算符（===）的行为基本一致，不同之处只有两个：一是+0不等于-0，二是NaN等于自身
+* Object.assign() 浅复制
+* Object.getOwnPropertyDescriptors()
+* Object.setPrototypeOf()，Object.getPrototypeOf()
+* Object.keys()，Object.values()，Object.entries()
+* Object.fromEntries()
+
+## Map 字典 & Set 集合
+map类似对象, set类似数组, 用来存储唯一值
+### Map
 - Map对象保存键值对. 任何值(对象或者原始值) 都可以作为一个键或一个值.
 - 键的比较是基于 "SameValueZero" 算法：NaN 是与 NaN 相等的（虽然 NaN !== NaN）, 剩下所有其它的值是根据`===`运算符的结果判断是否相等
 - Map中的键值对是有序的, 即按插入的顺序遍历
 - Map在涉及频繁增删键值对的场景下会比Obj有些性能优势
 - Map与Array不同, length属性的值为0, size属性才能拿到map对象的成员数量
+
+### Set 
 
 ## symbol
 symbol 类型的值在属性赋值语句中被用作标识符，该属性（像这个 symbol 一样）是匿名的；且不可枚举。
@@ -362,6 +490,16 @@ alert(sortArguments(5,3,7,1)) // 抛出TypeError异常:arguments.sort is not a f
 ```
 
 ## 作用域与闭包
+JavaScript采用的是词法作用域(又叫静态作用域，变量被创建时就确定了，而非执行阶段确定的)，函数的作用域基于函数创建的位置
+而引用《JavaScript权威指南》的回答就是：
+
+    > JavaScript 函数的执行用到了作用域链，
+    这个作用域链是在函数定义的时候创建的。
+一般可以分成:
+* 全局作用域
+* 函数作用域
+* 局部作用域
+
 ### 匿名函数
 匿名函数书写起来简单快捷，但也存在缺点
 
@@ -456,13 +594,11 @@ var a = 2;
 ```
 
 ### 闭包 与 块作用域 与 循环
-- ES5之前，只有全局作用域（全局变量）和函数作用域（局部变量），要实现块作用域，只能用IIFE；
-
-直到ES6(ES2015)中的 let 关键字出现
-
+- ES5之前，只有全局作用域（全局变量）和函数作用域（局部变量），要实现块作用域，只能用IIFE；直到ES6(ES2015)中的 let 关键字出现.
 - 闭包可以说是根据作用域书写代码是产生的自然结果
 
 事实上，如果将函数作为值传递，闭包便应运而生了，比如如下面第3个例子将函数作为返回值
+由于闭包会使得函数中的变量都被保存在内存中，内存消耗很大，所以不能滥用闭包
 
 ```js
 // let出现之前，要用IIFE将每次迭代的作用域封起来
@@ -617,15 +753,24 @@ function C2(){
   例如，将原始值 7 或 'foo'作为this传递进去，会被通过new Number(7)被转换为对象，或者被通过new String('foo') 转化为对象
 
 ##### call apply bind
+三者的作用都是用来改变函数的this的指向, **第一个参数**都是this要指向的对象，也就是想指定的作用域(上下文).
+
+call分别接受若干个参数; apply第二个参数为数组/类数组; bind与call一致, 但返回一个函数, 需要手动执行`func.bind(obj, arg1)()`
+```js
+// 也可以这么用
+const target = [1, 2]
+Array.prototype.push.call(target, 3, 4)
+console.log(target) // [ 1, 2, 3, 4 ]
+Array.prototype.push.bind(target, 5, 6)()
+console.log(target) // [ 1, 2, 3, 4, 5, 6 ]
+Array.prototype.push.apply(target, [7, 8, 9])
+console.log(target) // [ 1, 2, 3, 4, 5, 6, 7, 8, 9 ]
+```
 - [【bind用法】](https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Reference/Global_Objects/Function/bind)
-  [【apply用法】](https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Reference/Global_Objects/Function/apply)
-  [【call用法】](https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Reference/Global_Objects/Function/call)
+- [【apply用法】](https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Reference/Global_Objects/Function/apply)
+- [【call用法】](https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Reference/Global_Objects/Function/call)
   
-  用f.bind(someObject)会创建一个与f具有相同函数体和作用域的函数，但是在这个新函数中，this将**永久**地被绑定到 bind的 第一个参数，无论这个函数是如何被调用的
-- apply、call、bind 三者都是用来改变函数的this的指向
-- apply、call、bind 三者**第一个参数**都是this要指向的对象，也就是想指定的作用域(上下文)
-- bind 是返回对应函数，便于稍后调用；apply 、call 则是立即调用
-- apply call 区别在于，call接受的是若干参数的列表(按顺序传参)，而apply则接受一个包含若干参数的数组(用数组封装参数)
+
 
 ###### 注意，如果将 null / undefined 传给call或apply或bind，此时this指代全局对象window(非严格模式)，或者是 null/ undefined本身(严格模式)
 
@@ -841,8 +986,8 @@ JavaScript引擎负责解析，执行JavaScript代码，但它并不能单独运
 - 执行栈(execution context stack)，也可以叫执行上下文栈：JavaScript执行栈，顾名思义，是由执行上下文组成，当函数调用时，创建并插入一个执行上下文，通常称为执行栈帧（frame），存储着函数参数和局部变量，当该函数执行结束时，弹出该执行栈帧
     + 由于所有的代码都是在全局上下文执行，所以执行栈顶总是全局上下文就很容易理解，直到所有代码执行完毕，全局上下文退出执行栈，栈清空了；即全局上下文是第一个入栈，最后一个出栈 
 - 任务队列(task queue)，也叫消息队列(message queue)：存储待处理消息及对应的回调函数或事件处理程序. `Event Loop`会**优先处理**微任务队列, 然后再处理宏任务队列
-    + 微任务(micro task), 例如new Promise() 和 new MutaionObserver()
-    + 宏任务(macro task), 例如setInterval() 和 setTimeout()
+    + 微任务(micro task), 例如Promise.then 和 MutaionObserver
+    + 宏任务(macro task), 例如setInterval/setTimeout
 
 ## 高性能JavaScript
 ### 组织脚本
@@ -926,3 +1071,19 @@ function baz() {
     // 在此书写jq代码
 })(jQuery);
 ```
+
+## web 攻击
+#### XSS (Cross Site Scripting) 跨站脚本攻击
+对用户的输入内容进行转义
+
+#### CSRF（Cross-site request forgery）跨站请求伪造
+* 阻止不明域名的访问
+    * 同源检测. HTTP 请求头的 origin 和 referer
+    * Samesite Cookie. cookie 有个SameSite属性, 可以标记cookie在发送何种请求时被携带
+* 提交时要求附加本域才能获取的信息
+    * CSRF Token. 在前端发起的请求中携带token用于识别正常请求
+    * 双重Cookie验证. 本站发起请求时, 在请求内容中带上cookie, 服务端段判断如果没有该cookie则判定请求来自恶意网站
+#### SQL注入攻击.
+过滤和转义特殊字符
+
+

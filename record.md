@@ -1,6 +1,85 @@
 # 一些踩坑与记录
 只是一些编程时的随手记录, 部分内容可能沉没在历史长河里了, 无序、甚至是乱序的
 
+
+## element-ui相邻的同类组, 使用 v-if v-else 来控制显隐, 会被渲染成单个组件(DOM结构), 切换绑定值时, 重新渲染的是内部的内容, 而不是增减一个对应的组件DOM
+>https://cn.vuejs.org/v2/guide/conditional.html#v-if-vs-v-show
+>v-if 是“真正”的条件渲染，因为它会确保在切换过程中条件块内的事件监听器和子组件适当地被销毁和重建。
+
+常用到的适用组件(仅测了常用的, 包括但不限于): 
+- el-button
+- el-tag
+- i
+- el-badge
+ 
+例如:
+
+```html
+<!-- **.vue -->
+<el-button type="primary"
+           v-if="visible"
+           @click="onBtnClick">主要按钮</el-button>
+<el-button type="success" v-else>成功按钮</el-button>
+
+<!-- 结果 html会被渲染成这样, 控制值变化时, 
+只会变化这个button的属性和内部内容, 而不是移除此节点再渲染出另一个button -->
+<button data-v-0891332e=""
+        type="button"
+        class="el-button el-button--success">
+<!----><!----><span>成功按钮</span></button>
+
+<button data-v-0891332e=""
+        type="button"
+        class="el-button el-button--primary">
+        <!----><!----><span>主要按钮</span></button>
+```
+
+##### 经测试, 部分情况下 (本地npm run dev无法复现, 部署到线上之后才会出现), `button A`上监听的click事件, 点击`button B`也会触发该事件响应方法, 即切换过程中, 事件监听没有被正确销毁
+与官方文档的说明不符, 应为bug, 具体触发条件未明确
+
+##### 两种解决思路
+1. 需要相邻使用多个相同组件并控制显隐的情况, 使用v-show控制, 而不是v-if v-else (不推荐)
+2. 事件响应方法的头部, 对相应的变量做判断处理, 不符则return, 不再继续执行. (虽繁琐, 但一定程度上也提高了程序逻辑的严谨程度)
+
+## vue自定义指令
+指令的bind inserted钩子的执行均在页面(使用指令的组件或者其父组件)的mounted之前. 所以依赖DOM操作的逻辑在这两个钩子内最好做一些谨慎的判断或者降级, 再不济也要写异步操作
+
+## webpack中使用全局引入SCSS变量, 而无需每次使用前import
+其实全局样式在main.js中引入一次也能用了, 能正常build. 但是开发过程中会报错, 提示无此变量
+```js
+// vue.config.js CLI3.0以上版本的模版
+module.exports = {
+  css: {
+    sourceMap: true,
+    loaderOptions: {
+      sass: {
+        data: '@import "@/style/globalImport.scss";',
+      },
+    },
+  },
+}
+
+// CLI3.0以下需要魔改`src/build/utils.js`的`generateLoaders`方法. 本质上就是配置sass-loader而已
+```
+
+## vue事件响应自定义传参
+vue有特殊变量`$event`用于传递原始参数
+
+例如在内联语句处理器中访问原始的 DOM 事件, 可以这样写. [参见链接](https://vuejs.org/v2/guide/events.html#Methods-in-Inline-Handlers)
+
+```vue
+<button v-on:click="warn('Form cannot be submitted yet.', $event)">
+  Submit
+</button>
+```
+
+```vue
+// iView
+<Select @on-change="v => { onChange(index, v) }">abcde</Select>
+<Select @on-change="onChange(index, $event)">abcde</Select>
+
+```
+
 ## SEO
 内容、关键字优化,让搜索引擎明白网站是做什么的
 在网站上合理设置Robot.txt文件

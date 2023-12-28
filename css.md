@@ -58,13 +58,31 @@ body > .content { color: black; }
 
 ### 所以`关系选择器`权重比`类名选择器`大
 
-### 尽量使用id和类选择器，其次标签(属性)、结构、最后伪类伪元素
+### 尽量使用id和类名选择器，其次标签(属性)、结构、最后伪类伪元素
 - 几个伪类选择器的定义顺序
   - a:link 初始
   - a:visited 已访问
   - a:hover 悬停
   - a:focus 光标
   - a:active 活动
+
+## 单位
+* px：绝对单位，页面按精确像素展示
+* em：相对单位，基准点为父节点字体的大小，如果自身定义了font-size按自身来计算，整个页面内1em不是一个固定的值
+* rem：相对单位，可理解为root em, 相对根节点html的字体大小来计算
+* vh、vw：主要用于页面视口大小布局，在页面布局上更加方便简单
+
+## 隐藏元素
+
+|                        | display: none | visibility: hidden | opacity: 0 |
+| :--------------------- | :------------ | :----------------- | ---------- |
+| 页面中                 | 不存在        | 存在               | 存在       |
+| 重排                   | 会            | 不会               | 不会       |
+| 重绘                   | 会            | 会                 | 不一定     |
+| 自身绑定事件 | 不触发        | 不触发   | 可触发 |
+| transition    | 不支持    | 支持       | 支持       |
+| 子元素可复原    | 不能    | 能         | 不能       |
+| 可否触发事件 | 能            | 能     | 不能       |
 
 ## 文本
 ### 文本换行
@@ -84,7 +102,6 @@ word-wrap: break-word;
 ### 多行文本省略号
 ```css
 .mul-line-ellipsis {
-  word-break: break-all;
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
@@ -271,3 +288,42 @@ footer {
 * contain 值为 layout、content或 paint 的元素
 * 多列容器（元素的 column-count 或 column-width 不为 auto，包括 column-count 为 1）
 * column-span 为 all 的元素始终会创建一个新的BFC，即使该元素没有包裹在一个多列容器中（标准变更，Chrome bug）
+
+#### flex 与 flex: 1 1 auto;
+3个属性分别为 flex-grow | flex-shrink | flex-basis
+双值时首值、3值时前两值 必为无单位数值, 单值根据值类型判断为grow / basis
+```html
+<div class="contain">
+        <div class="a">a</div>
+        <div class="b">b</div>
+        <div class="c">c</div>
+    </div>
+```
+```scss
+.contain {
+            width: 400px;
+            display: flex;
+        }
+        .a {
+            width: 100px;
+            flex: 1 1 auto;
+        }
+        .b {
+            width: 150px;
+            flex: 3 3 auto;
+        }
+        .c {
+            width: 100px;
+            flex: 1 1 auto;
+        }
+```
+grow总值>1时: 剩余空间 * 单个权值 / 总权值. 即a: 50 * 1 / (1+3+1) = 110px.
+grow总值<1时(单个值为小数) 总权值当做1来计算, 算式同上
+
+shrik 总值>1时:
+总权重 1 * 100 + 3 * 150 + 1 * 100 = 650
+收缩后值为: css设定长度 - (溢出长度 * shrik设置值 * css设定长度 / 总权值)
+
+shrik 总值<1时:
+权重计算方式同上, 但溢出长度的计算有所不同: 原溢出长度 * (shrik总值) / 1
+收缩后的值计算方式同上
