@@ -31,7 +31,7 @@ chsh -s /bin/zsh
 
 ```bash
 # .zshrc
-ZSH_THEME="AgnosterZak"
+ZSH_THEME="agnosterzak"
 ```
 
 ### 设置 - 安全性与隐私 - 允许安装来自任何来源的应用
@@ -53,7 +53,7 @@ xcode-select --install
 ## [安装 Homebrew](https://brew.sh/index_zh-cn.html)
 
 ```
-brew install aria2 git
+brew install git dnsmasq
 ```
 
 ### cask
@@ -64,12 +64,31 @@ brew install aria2 git
 brew install --cask appcleaner xld iina font-menlo-for-powerline maccy stats rectangle android-platform-tools
 ```
 
+#### dnsmasq
+
+```bash
+listen-address=::1,127.0.0.1
+port=53
+
+strict-order
+# server  指定上游 dns 服务器。
+server=223.6.6.6
+server=1.1.1.1
+server=8.8.8.8
+
+# 如把 *.example.com 解析成 192.168.1.1 。
+# address=/example.com/192.168.1.1
+
+# 如把 *.google.com 域名通过 这个 DNS 服务器进行解析。
+server=/google.com/1.1.1.1
+```
+
 ### 更新
 
 在安装 Homwbrew 和 **node.js**之后使用
 
 ```zsh
-proxy_addr=http://127.0.0.1:1081
+proxy_addr=sock5://127.0.0.1:1080
 echo "export ALL_PROXY="${proxy_addr}
 export ALL_PROXY=$proxy_addr
 
@@ -160,7 +179,6 @@ npm config set registry https://registry.npmmirror.com --location=global
 
 # 配置以避免每次安装都要编译等问题
 # .npmrc
-sass_binary_site=https://npmmirror.com/mirrors/node-sass/
 electron_mirror=https://npmmirror.com/mirrors/electron/
 ```
 
@@ -207,28 +225,6 @@ git commit --amend
 
 # 列出commit记录(按筛选条件)
 git log --pretty="%C(blue)%h %C(yellow)%ad %C(magenta)%an %C(reset)%s" --author='wu67' --since="2023-03-01" --before="2023-04-01" --no-merges --date=format:'%Y-%m-%d %H:%M:%S'
-```
-
-## 检查 sha 值
-
-```bash
-# shasum / md5 计算
-# ./sha.sh abc.mp3 1
-# ./sha.sh abc.mp3 5
-# ./sha.sh abc.mp3 256
-if [ $2 == 1 ]
-then
-  shasum -a 1 $1
-elif [ $2 == 5 ]
-then
-  echo -n $1 | md5
-elif [ $2 == 64 ]
-then
-  echo -n $1 | base64
-elif [ $2 == 256 ]
-then
-  shasum -a 256 $1
-fi
 ```
 
 ## scss 转译
